@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "nama": "Alam",
+    "deskripsi": "Kanji bertema alam",
+    "dibuat": "2026-12-01T00:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "nama": "Umum",
+    "deskripsi": "Kanji pemakaian umum",
+    "dibuat": "2026-12-01T00:00:00.000Z"
+  }
+]

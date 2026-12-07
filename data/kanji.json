@@ -1,0 +1,263 @@
+[
+  {
+    "id": 1,
+    "kanji": "蛍",
+    "arti": {
+      "en": [
+        "firefly"
+      ],
+      "id": [
+        "kunang-kunang"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "ほたる"
+      ],
+      "on": [
+        "ケイ"
+      ]
+    },
+    "stroke_count": 11,
+    "grade": 8,
+    "jlpt": 1,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 1,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-10-29T11:08:31.607Z",
+    "diperbarui": null
+  },
+  {
+    "id": 2,
+    "kanji": "花",
+    "arti": {
+      "en": [
+        "flower"
+      ],
+      "id": [
+        "bunga"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "はな"
+      ],
+      "on": [
+        "カ",
+        "ケ"
+      ]
+    },
+    "stroke_count": 7,
+    "grade": 1,
+    "jlpt": 4,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 1,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:20:58.108Z",
+    "diperbarui": null
+  },
+  {
+    "id": 3,
+    "kanji": "何",
+    "arti": {
+      "en": [
+        "what"
+      ],
+      "id": [
+        "apa"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "なに",
+        "なん",
+        "なに-",
+        "なん-"
+      ],
+      "on": [
+        "カ"
+      ]
+    },
+    "stroke_count": 7,
+    "grade": 2,
+    "jlpt": 5,
+    "status": "hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 2,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:34:11.798Z",
+    "diperbarui": null
+  },
+  {
+    "id": 4,
+    "kanji": "火",
+    "arti": {
+      "en": [
+        "fire"
+      ],
+      "id": [
+        "api"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "ひ",
+        "-び",
+        "ほ-"
+      ],
+      "on": [
+        "カ"
+      ]
+    },
+    "stroke_count": 4,
+    "grade": 1,
+    "jlpt": 5,
+    "status": "hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 1,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:35:07.835Z",
+    "diperbarui": null
+  },
+  {
+    "id": 5,
+    "kanji": "水",
+    "arti": {
+      "en": [
+        "water"
+      ],
+      "id": [
+        "air"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "みず",
+        "みず-"
+      ],
+      "on": [
+        "スイ"
+      ]
+    },
+    "stroke_count": 4,
+    "grade": 1,
+    "jlpt": 5,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 1,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:36:07.806Z",
+    "diperbarui": null
+  },
+  {
+    "id": 6,
+    "kanji": "愛",
+    "arti": {
+      "en": [
+        "love",
+        "affection",
+        "favourite"
+      ],
+      "id": [
+        "cinta",
+        "kasih sayang",
+        "favorit"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "いと.しい",
+        "かな.しい",
+        "め.でる",
+        "お.しむ",
+        "まな"
+      ],
+      "on": [
+        "アイ"
+      ]
+    },
+    "stroke_count": 13,
+    "grade": 4,
+    "jlpt": 3,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 2,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:37:09.329Z",
+    "diperbarui": null
+  },
+  {
+    "id": 7,
+    "kanji": "雨",
+    "arti": {
+      "en": [
+        "rain"
+      ],
+      "id": [
+        "hujan"
+      ]
+    },
+    "bacaan": {
+      "kun": [
+        "あめ",
+        "あま-",
+        "-さめ"
+      ],
+      "on": [
+        "ウ"
+      ]
+    },
+    "stroke_count": 8,
+    "grade": 1,
+    "jlpt": 5,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 1,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-09T19:37:53.366Z",
+    "diperbarui": null
+  },
+  {
+    "id": 8,
+    "kanji": "工",
+    "arti": {
+      "en": [
+        "craft",
+        "construction",
+        "katakana e radical (no. 48)"
+      ],
+      "id": [
+        "kerajinan",
+        "konstruksi",
+        "radikal katakana e (no. 48)"
+      ]
+    },
+    "bacaan": {
+      "kun": [],
+      "on": [
+        "コウ",
+        "ク",
+        "グ"
+      ]
+    },
+    "stroke_count": 3,
+    "grade": 2,
+    "jlpt": 4,
+    "status": "belum_hafal",
+    "review_count": 0,
+    "catatan": "",
+    "deck_id": 2,
+    "terjemahan": "lengkap",
+    "ditambahkan": "2026-11-10T03:39:07.891Z",
+    "diperbarui": null
+  }
+]
