@@ -1,0 +1,20 @@
+{
+  "name": "kanjiapi",
+  "version": "2.0.0",
+  "description": "KanjiAPI v2 - Kartu belajar kanji: REST + GraphQL, keamanan, versioning, dan integrasi kanjiapi.dev + MyMemory",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "client": "node client.js",
+    "test": "node --test test/api.test.js"
+  },
+  "keywords": ["kanji", "rest", "graphql", "api"],
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "graphql": "^16.9.0"
+  }
+}
