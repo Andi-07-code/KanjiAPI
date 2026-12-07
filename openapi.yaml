@@ -1,0 +1,1139 @@
+openapi: 3.0.3
+info:
+  title: KanjiAPI - Kartu Belajar Kanji
+  version: 2.0.0
+  description: |-
+    API kartu belajar kanji (Kelompok 9, Rekayasa API). Menggabungkan dua public API: **kanjiapi.dev** (detail kanji) dan **MyMemory** (terjemahan Inggris ke Indonesia).
+
+    **Keamanan.** Semua request wajib memakai header `X-API-Key`. Selain login, wajib juga `Authorization: Bearer <token>`. Dua role: `admin` (akses penuh) dan `member` (membaca dan mengubah kemajuan belajar). 401 = kredensial tidak ada/tidak valid; 403 = role tidak berhak.
+
+    **Versi.** `/v2` adalah versi aktif. `/v1` deprecated, hanya GET, membawa header `Deprecation` dan `Sunset`.
+
+    **Sumber data.** Data kanji: kanjiapi.dev. Terjemahan: MyMemory (mymemory.translated.net).
+  contact:
+    name: Kelompok 9 - Rekayasa API
+servers:
+- url: http://localhost:3000
+  description: Server lokal
+tags:
+- name: Autentikasi
+- name: Kanji v2
+- name: Deck v2
+- name: Kanji v1 (deprecated)
+- name: GraphQL
+security:
+- ApiKeyAuth: []
+  BearerAuth: []
+paths:
+  /v2/auth/login:
+    post:
+      tags:
+      - Autentikasi
+      operationId: login
+      summary: Login dan dapatkan token
+      description: Menukar username dan password dengan token bertanda tangan (JWT HS256) yang berlaku sesuai `expires_in`
+        detik. Endpoint ini hanya memerlukan API key. Lebih dari 5 kali gagal dalam 1 menit untuk akun yang sama
+        menghasilkan 429.
+      security:
+      - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              username: admin
+              password: Admin#12345
+      responses:
+        '200':
+          description: Login berhasil.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/kanji:
+    get:
+      tags:
+      - Kanji v2
+      operationId: listKanjiV2
+      summary: Daftar kartu kanji
+      description: Dapat diakses role `admin` dan `member`. Setiap respons memuat sumber data pada `meta.sumber`.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Filter berdasarkan status hafalan.
+        schema:
+          type: string
+          enum:
+          - belum_hafal
+          - sedang_dipelajari
+          - hafal
+      - name: deck_id
+        in: query
+        required: false
+        description: Filter berdasarkan ID deck.
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Daftar kartu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - Kanji v2
+      operationId: createKanjiV2
+      summary: Tambah kartu kanji (admin)
+      description: 'Server memanggil **kanjiapi.dev** untuk detail kanji lalu **MyMemory** untuk menerjemahkan arti
+        Inggris ke Indonesia. Jika MyMemory gagal atau lambat, kartu tetap tersimpan dengan `terjemahan: tidak_tersedia`
+        dan dapat diterjemahkan ulang lewat `POST /v2/kanji/{id}/terjemahkan`. Jika kanjiapi.dev gagal, respons
+        502 atau 504.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KanjiCreate'
+            example:
+              kanji: 山
+              deck_id: 1
+      responses:
+        '201':
+          description: Kartu dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiResponse'
+          headers:
+            Location:
+              description: URL kartu baru.
+              schema:
+                type: string
+                example: /v2/kanji/9
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/kanji/random:
+    get:
+      tags:
+      - Kanji v2
+      operationId: randomKanjiV2
+      summary: Satu kartu acak
+      responses:
+        '200':
+          description: Kartu acak.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/kanji/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Kanji v2
+      operationId: getKanjiV2
+      summary: Detail satu kartu
+      responses:
+        '200':
+          description: Detail kartu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+      - Kanji v2
+      operationId: updateKanjiV2
+      summary: Ubah status, catatan, review, atau deck
+      description: Role `member` boleh mengubah `status`, `catatan`, dan `review_count`. Mengubah `deck_id` hanya
+        untuk `admin` (member mendapat 403). Kirim minimal satu field.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KanjiUpdate'
+            example:
+              status: hafal
+              catatan: mudah diingat
+      responses:
+        '200':
+          description: Kartu diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+      - Kanji v2
+      operationId: deleteKanjiV2
+      summary: Hapus kartu (admin)
+      responses:
+        '200':
+          description: Kartu dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiDeleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/kanji/{id}/terjemahkan:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    post:
+      tags:
+      - Kanji v2
+      operationId: retranslateKanjiV2
+      summary: Terjemahkan ulang arti lewat MyMemory (admin)
+      description: Dipakai jika terjemahan Indonesia sebelumnya gagal. Tanpa body. Jika MyMemory masih belum dapat
+        dipakai, data tidak diubah dan respons 502.
+      responses:
+        '200':
+          description: Terjemahan diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/decks:
+    get:
+      tags:
+      - Deck v2
+      operationId: listDecks
+      summary: Daftar deck
+      responses:
+        '200':
+          description: Daftar deck.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags:
+      - Deck v2
+      operationId: createDeck
+      summary: Buat deck (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckInput'
+            example:
+              nama: Hewan
+              deskripsi: Kanji hewan
+      responses:
+        '201':
+          description: Deck dibuat.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckResponse'
+          headers:
+            Location:
+              description: URL deck baru.
+              schema:
+                type: string
+                example: /v2/decks/3
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/decks/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Deck v2
+      operationId: getDeck
+      summary: Detail deck
+      responses:
+        '200':
+          description: Detail deck.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags:
+      - Deck v2
+      operationId: updateDeck
+      summary: Ubah deck (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckInput'
+            example:
+              nama: Hewan
+              deskripsi: Kanji hewan darat
+      responses:
+        '200':
+          description: Deck diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags:
+      - Deck v2
+      operationId: deleteDeck
+      summary: Hapus deck kosong (admin)
+      description: Deck yang masih berisi kartu tidak dapat dihapus (409).
+      responses:
+        '200':
+          description: Deck dihapus.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckDeleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v2/decks/{id}/kanji:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Deck v2
+      operationId: listKanjiInDeck
+      summary: Kartu kanji di dalam satu deck (relasi deck ke kanji)
+      responses:
+        '200':
+          description: Kartu dalam deck.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/kanji:
+    get:
+      tags:
+      - Kanji v1 (deprecated)
+      deprecated: true
+      operationId: listKanjiV1
+      summary: Daftar kartu (bentuk data lama)
+      description: '**DEPRECATED.** Dipertahankan agar klien lama tetap berjalan; akan dihentikan pada tanggal pada
+        header `Sunset`. Gunakan `/v2`. Mengembalikan array polos tanpa amplop `data/meta`. Metode selain GET tidak
+        tersedia (405).'
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - belum_hafal
+          - sedang_dipelajari
+          - hafal
+      responses:
+        '200':
+          description: Array kartu bentuk lama.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KanjiV1'
+          headers:
+            Deprecation:
+              $ref: '#/components/headers/Deprecation'
+            Sunset:
+              $ref: '#/components/headers/Sunset'
+            Link:
+              $ref: '#/components/headers/SuccessorLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/kanji/random:
+    get:
+      tags:
+      - Kanji v1 (deprecated)
+      deprecated: true
+      operationId: randomKanjiV1
+      summary: Satu kartu acak (bentuk data lama)
+      description: '**DEPRECATED.** Dipertahankan agar klien lama tetap berjalan; akan dihentikan pada tanggal pada
+        header `Sunset`. Gunakan `/v2`. '
+      responses:
+        '200':
+          description: Kartu bentuk lama.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiV1'
+          headers:
+            Deprecation:
+              $ref: '#/components/headers/Deprecation'
+            Sunset:
+              $ref: '#/components/headers/Sunset'
+            Link:
+              $ref: '#/components/headers/SuccessorLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /v1/kanji/{id}:
+    parameters:
+    - $ref: '#/components/parameters/IdPath'
+    get:
+      tags:
+      - Kanji v1 (deprecated)
+      deprecated: true
+      operationId: getKanjiV1
+      summary: Detail kartu (bentuk data lama)
+      description: '**DEPRECATED.** Dipertahankan agar klien lama tetap berjalan; akan dihentikan pada tanggal pada
+        header `Sunset`. Gunakan `/v2`. '
+      responses:
+        '200':
+          description: Kartu bentuk lama.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KanjiV1'
+          headers:
+            Deprecation:
+              $ref: '#/components/headers/Deprecation'
+            Sunset:
+              $ref: '#/components/headers/Sunset'
+            Link:
+              $ref: '#/components/headers/SuccessorLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /graphql:
+    post:
+      tags:
+      - GraphQL
+      operationId: graphql
+      summary: Endpoint GraphQL
+      description: 'Query: `semuaKanji(status, deckId)`, `kanji(id)`, `kanjiAcak`, `semuaDeck`, `deck(id)`. Relasi:
+        `Kanji.deck` dan `Deck.kanji`. Mutation: `tambahKanji`, `ubahKanji`, `hapusKanji`. Aturan akses dan validasi
+        sama dengan REST: tanpa token 401, mutation oleh role yang tidak berhak 403, kanji tidak ada 404, duplikat
+        409.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphqlRequest'
+            example:
+              query: 'query { kanji(id: 1) { kanji arti { id } deck { nama } } }'
+      responses:
+        '200':
+          description: Hasil eksekusi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphqlResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Paket graphql belum terpasang di server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Kunci aplikasi (nilai API_KEY pada .env). Wajib pada seluruh request API.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token dari `POST /v2/auth/login`. Wajib pada seluruh endpoint selain login.
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: ID bilangan bulat positif.
+      schema:
+        type: integer
+        minimum: 1
+  headers:
+    Deprecation:
+      description: Menandakan versi ini deprecated.
+      schema:
+        type: string
+        example: 'true'
+    Sunset:
+      description: Tanggal /v1 dihentikan (HTTP-date).
+      schema:
+        type: string
+        example: Wed, 30 Jun 2027 23:59:59 GMT
+    SuccessorLink:
+      description: Penerus versi ini.
+      schema:
+        type: string
+        example: </v2/kanji>; rel="successor-version"
+  responses:
+    BadRequest:
+      description: Permintaan tidak valid (ID, body, atau parameter salah).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: API key atau token tidak ada, tidak valid, atau kedaluwarsa.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        WWW-Authenticate:
+          description: Skema autentikasi (untuk masalah token).
+          schema:
+            type: string
+            example: Bearer
+    Forbidden:
+      description: Role pengguna tidak berhak menjalankan aksi ini.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Data tidak ditemukan.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Data bentrok (duplikat, atau deck masih berisi kartu).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Terlalu banyak percobaan login gagal.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        Retry-After:
+          description: Detik sebelum boleh mencoba lagi.
+          schema:
+            type: integer
+    BadGateway:
+      description: Public API (kanjiapi.dev atau MyMemory) tidak dapat dihubungi atau error.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    GatewayTimeout:
+      description: Public API tidak merespons dalam batas waktu.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InternalError:
+      description: Kesalahan internal server.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          example: Kartu kanji tidak ditemukan.
+    Arti:
+      type: object
+      required:
+      - en
+      - id
+      description: 'Perubahan v2: `meanings` (array) menjadi objek dua bahasa.'
+      properties:
+        en:
+          type: array
+          items:
+            type: string
+          description: Arti Inggris dari kanjiapi.dev.
+          example:
+          - mountain
+        id:
+          type: array
+          items:
+            type: string
+          description: Arti Indonesia dari MyMemory (kosong jika terjemahan gagal).
+          example:
+          - gunung
+    Bacaan:
+      type: object
+      required:
+      - kun
+      - 'on'
+      description: 'Perubahan v2: `kun_readings` dan `on_readings` digabung.'
+      properties:
+        kun:
+          type: array
+          items:
+            type: string
+          example:
+          - やま
+        'on':
+          type: array
+          items:
+            type: string
+          example:
+          - サン
+          - セン
+    Kanji:
+      type: object
+      required:
+      - id
+      - kanji
+      - arti
+      - bacaan
+      - stroke_count
+      - grade
+      - jlpt
+      - status
+      - review_count
+      - catatan
+      - deck_id
+      - terjemahan
+      - ditambahkan
+      - diperbarui
+      properties:
+        id:
+          type: integer
+          example: 9
+        kanji:
+          type: string
+          example: 山
+        arti:
+          $ref: '#/components/schemas/Arti'
+        bacaan:
+          $ref: '#/components/schemas/Bacaan'
+        stroke_count:
+          type: integer
+          nullable: true
+          example: 3
+        grade:
+          type: integer
+          nullable: true
+          example: 1
+        jlpt:
+          type: integer
+          nullable: true
+          example: 5
+        status:
+          type: string
+          enum:
+          - belum_hafal
+          - sedang_dipelajari
+          - hafal
+        review_count:
+          type: integer
+          minimum: 0
+        catatan:
+          type: string
+        deck_id:
+          type: integer
+          nullable: true
+          description: Relasi ke Deck (baru di v2).
+        terjemahan:
+          type: string
+          enum:
+          - lengkap
+          - sebagian
+          - tidak_tersedia
+          description: Hasil terjemahan MyMemory.
+        ditambahkan:
+          type: string
+          format: date-time
+        diperbarui:
+          type: string
+          format: date-time
+          nullable: true
+      example:
+        id: 9
+        kanji: 山
+        arti:
+          en:
+          - mountain
+          id:
+          - gunung
+        bacaan:
+          kun:
+          - やま
+          'on':
+          - サン
+          - セン
+        stroke_count: 3
+        grade: 1
+        jlpt: 5
+        status: belum_hafal
+        review_count: 0
+        catatan: ''
+        deck_id: 1
+        terjemahan: lengkap
+        ditambahkan: '2026-12-01T08:00:00.000Z'
+        diperbarui: null
+    KanjiV1:
+      type: object
+      description: Bentuk data lama dari Project Based 1.
+      required:
+      - id
+      - kanji
+      - meanings
+      - kun_readings
+      - on_readings
+      - stroke_count
+      - grade
+      - jlpt
+      - status
+      - review_count
+      - catatan
+      - ditambahkan
+      properties:
+        id:
+          type: integer
+        kanji:
+          type: string
+        meanings:
+          type: array
+          items:
+            type: string
+        kun_readings:
+          type: array
+          items:
+            type: string
+        on_readings:
+          type: array
+          items:
+            type: string
+        stroke_count:
+          type: integer
+          nullable: true
+        grade:
+          type: integer
+          nullable: true
+        jlpt:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum:
+          - belum_hafal
+          - sedang_dipelajari
+          - hafal
+        review_count:
+          type: integer
+        catatan:
+          type: string
+        ditambahkan:
+          type: string
+          format: date-time
+      example:
+        id: 2
+        kanji: 花
+        meanings:
+        - flower
+        kun_readings:
+        - はな
+        on_readings:
+        - カ
+        - ケ
+        stroke_count: 7
+        grade: 1
+        jlpt: 4
+        status: belum_hafal
+        review_count: 0
+        catatan: ''
+        ditambahkan: '2026-11-09T19:20:58.108Z'
+    KanjiCreate:
+      type: object
+      required:
+      - kanji
+      properties:
+        kanji:
+          type: string
+          minLength: 1
+          maxLength: 4
+          description: Tepat satu karakter kanji.
+          example: 山
+        deck_id:
+          type: integer
+          nullable: true
+          description: Opsional. Harus menunjuk deck yang ada.
+    KanjiUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        status:
+          type: string
+          enum:
+          - belum_hafal
+          - sedang_dipelajari
+          - hafal
+        catatan:
+          type: string
+        review_count:
+          type: integer
+          minimum: 0
+        deck_id:
+          type: integer
+          nullable: true
+          description: Hanya admin.
+    KanjiMeta:
+      type: object
+      properties:
+        total:
+          type: integer
+          example: 8
+        sumber:
+          type: string
+          example: 'Data kanji: kanjiapi.dev; terjemahan Indonesia: MyMemory (mymemory.translated.net)'
+    KanjiResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/Kanji'
+        meta:
+          $ref: '#/components/schemas/KanjiMeta'
+    KanjiListResponse:
+      type: object
+      required:
+      - data
+      - meta
+      description: 'Perubahan v2: array dibungkus amplop data/meta.'
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kanji'
+        meta:
+          $ref: '#/components/schemas/KanjiMeta'
+    KanjiDeleteResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/Kanji'
+        meta:
+          type: object
+          properties:
+            pesan:
+              type: string
+              example: Kartu kanji berhasil dihapus.
+    Deck:
+      type: object
+      required:
+      - id
+      - nama
+      - deskripsi
+      - jumlah_kanji
+      - dibuat
+      properties:
+        id:
+          type: integer
+          example: 1
+        nama:
+          type: string
+          example: Alam
+        deskripsi:
+          type: string
+          example: Kanji bertema alam
+        jumlah_kanji:
+          type: integer
+          example: 5
+        dibuat:
+          type: string
+          format: date-time
+    DeckInput:
+      type: object
+      properties:
+        nama:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Wajib saat POST.
+        deskripsi:
+          type: string
+          maxLength: 200
+    DeckResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/Deck'
+        meta:
+          type: object
+    DeckListResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deck'
+        meta:
+          type: object
+          properties:
+            total:
+              type: integer
+    DeckDeleteResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          $ref: '#/components/schemas/Deck'
+        meta:
+          type: object
+          properties:
+            pesan:
+              type: string
+              example: Deck berhasil dihapus.
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          example: admin
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      required:
+      - token
+      - token_type
+      - expires_in
+      - username
+      - role
+      properties:
+        token:
+          type: string
+          description: JWT HS256 bertanda tangan.
+        token_type:
+          type: string
+          example: Bearer
+        expires_in:
+          type: integer
+          description: Masa berlaku dalam detik.
+          example: 3600
+        username:
+          type: string
+          example: admin
+        role:
+          type: string
+          enum:
+          - admin
+          - member
+    GraphqlRequest:
+      type: object
+      required:
+      - query
+      properties:
+        query:
+          type: string
+        variables:
+          type: object
+          nullable: true
+        operationName:
+          type: string
+          nullable: true
+    GraphqlResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          nullable: true
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              message:
+                type: string
