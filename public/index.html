@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KanjiAPI - Flashcard Kanji</title>
+<style>
+  :root { --bg:#fafaf7; --fg:#1d1d1b; --muted:#6b6b66; --card:#fff; --line:#dcdcd4; --acc:#b3261e; --btn:#d32f2f; --ok:#1b6e3c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --fg:#ecece6; --muted:#9c9c94; --card:#1f1f1d; --line:#35352f; --acc:#ff8a80; --btn:#f2584e; --ok:#6fcf97; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Noto Sans JP", sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.4rem; margin: 0 0 20px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select, button { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  button { cursor:pointer; background:var(--btn); color:#fff; border-color:var(--btn); }
+  button.sec { background:transparent; color:var(--fg); border-color:var(--line); }
+  #pesan { min-height:1.3em; font-size:.9rem; } .err { color:var(--acc); } .ok { color:var(--ok); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .kartu { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .kj { font-size:3rem; line-height:1.1; } .id { font-weight:600; } .en, .info { color:var(--muted); font-size:.85rem; }
+  .aksi { margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; }
+  .hidden { display:none; } footer { color:var(--muted); font-size:.8rem; margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Flashcard Kanji</h1>
+
+  <section class="panel" id="loginPanel">
+    <div class="row">
+      <input id="apiKey" placeholder="API key" type="password" autocomplete="off">
+      <input id="username" placeholder="Username" autocomplete="username">
+      <input id="password" placeholder="Password" type="password" autocomplete="current-password">
+      <button id="btnLogin">Login</button>
+    </div>
+  </section>
+
+  <div id="pesan"></div>
+
+  <section id="app" class="hidden">
+    <div class="panel row">
+      <span id="siapa" class="info"></span>
+      <select id="fStatus">
+        <option value="">Semua status</option>
+        <option value="belum_hafal">Belum hafal</option>
+        <option value="sedang_dipelajari">Sedang dipelajari</option>
+        <option value="hafal">Hafal</option>
+      </select>
+      <select id="fDeck"><option value="">Semua kategori</option></select>
+      <button class="sec" id="btnMuat">Muat ulang</button>
+      <button class="sec" id="btnKeluar">Keluar</button>
+    </div>
+    <div class="panel row hidden" id="formTambah">
+      <input id="tKanji" placeholder="Satu karakter kanji" maxlength="2" size="14">
+      <select id="tDeck"><option value="">Tanpa kategori</option></select>
+      <button id="btnTambah">Tambah kartu</button>
+    </div>
+    <div class="grid" id="daftar"></div>
+    <footer id="sumber"></footer>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let apiKey = "", token = "", peran = "", decks = [];
+  const STATUS = ["belum_hafal", "sedang_dipelajari", "hafal"];
+
+  function pesan(teks, jenis) { const p = $("pesan"); p.textContent = teks || ""; p.className = jenis || ""; }
+
+  async function api(method, jalur, body) {
+    const h = { "X-API-Key": apiKey };
+    if (token) h.Authorization = "Bearer " + token;
+    if (body !== undefined) h["Content-Type"] = "application/json";
+    let res;
+    try { res = await fetch(jalur, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    catch { throw new Error("Server tidak dapat dihubungi."); }
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok) {
+      if (res.status === 401 && token) keluar();
+      const e = new Error((res.status === 403 ? "Akses ditolak (403): " : "") + ((data && data.error) || "Terjadi kesalahan."));
+      e.status = res.status; throw e;
+    }
+    return data;
+  }
+
+  function keluar() { token = ""; peran = ""; $("app").classList.add("hidden"); $("loginPanel").classList.remove("hidden"); }
+
+  async function login() {
+    apiKey = $("apiKey").value.trim();
+    try {
+      const d = await api("POST", "/v2/auth/login", { username: $("username").value.trim(), password: $("password").value });
+      token = d.token; peran = d.role; $("password").value = "";
+      $("siapa").textContent = d.username + " (" + d.role + ")";
+      $("formTambah").classList.toggle("hidden", peran !== "admin");
+      $("loginPanel").classList.add("hidden"); $("app").classList.remove("hidden");
+      pesan("Login berhasil.", "ok");
+      await muatDeck(); await muat();
+    } catch (e) { pesan(e.message, "err"); }
+  }
+
+  async function muatDeck() {
+    decks = (await api("GET", "/v2/decks")).data;
+    for (const sel of [$("fDeck"), $("tDeck")]) {
+      while (sel.options.length > 1) sel.remove(1);
+      decks.forEach((d) => sel.add(new Option(d.nama + " (" + d.jumlah_kanji + ")", d.id)));
+    }
+  }
+
+  async function muat() {
+    const q = new URLSearchParams();
+    if ($("fStatus").value) q.set("status", $("fStatus").value);
+    if ($("fDeck").value) q.set("deck_id", $("fDeck").value);
+    try {
+      const d = await api("GET", "/v2/kanji" + (q.size ? "?" + q : ""));
+      $("sumber").textContent = d.meta.sumber;
+      tampil(d.data);
+    } catch (e) { pesan(e.message, "err"); }
+  }
+
+  function el(tag, cls, teks) { const e = document.createElement(tag); if (cls) e.className = cls; if (teks !== undefined) e.textContent = teks; return e; }
+
+  function tampil(daftar) {
+    const g = $("daftar"); g.replaceChildren();
+    if (!daftar.length) { g.append(el("p", "info", "Belum ada kartu.")); return; }
+    for (const k of daftar) {
+      const c = el("div", "kartu");
+      const deck = decks.find((d) => d.id === k.deck_id);
+      c.append(el("div", "kj", k.kanji),
+        el("div", "id", k.arti.id.join(", ") || "(arti Indonesia belum tersedia)"),
+        el("div", "en", k.arti.en.join(", ")),
+        el("div", "info", "Kun: " + (k.bacaan.kun.join("、") || "-") + " · On: " + (k.bacaan.on.join("、") || "-")),
+        el("div", "info", "Deck: " + (deck ? deck.nama : "-") + " · JLPT: " + (k.jlpt ?? "-")));
+      const a = el("div", "aksi");
+      const s = el("select");
+      STATUS.forEach((v) => { const o = new Option(v.replace("_", " "), v); o.selected = v === k.status; s.add(o); });
+      s.onchange = async () => { try { await api("PUT", "/v2/kanji/" + k.id, { status: s.value }); pesan("Status disimpan.", "ok"); } catch (e) { pesan(e.message, "err"); muat(); } };
+      a.append(s);
+      if (peran === "admin") {
+        const b = el("button", "sec", "Hapus");
+        b.onclick = async () => { if (!window.confirm("Hapus kartu " + k.kanji + "?")) return; try { await api("DELETE", "/v2/kanji/" + k.id); pesan("Kartu dihapus.", "ok"); await muatDeck(); muat(); } catch (e) { pesan(e.message, "err"); } };
+        a.append(b);
+      }
+      c.append(a); g.append(c);
+    }
+  }
+
+  async function tambah() {
+    const body = { kanji: $("tKanji").value.trim() };
+    if ($("tDeck").value) body.deck_id = Number($("tDeck").value);
+    pesan("Mengambil data dari kanjiapi.dev dan MyMemory...");
+    try {
+      const d = await api("POST", "/v2/kanji", body);
+      pesan("Kartu " + d.data.kanji + " ditambahkan" + (d.data.terjemahan !== "lengkap" ? " (terjemahan Indonesia belum tersedia)." : "."), "ok");
+      $("tKanji").value = ""; await muatDeck(); muat();
+    } catch (e) { pesan(e.message, "err"); }
+  }
+
+  $("btnLogin").onclick = login;
+  $("password").onkeydown = (e) => { if (e.key === "Enter") login(); };
+  $("btnMuat").onclick = muat; $("btnKeluar").onclick = () => { keluar(); pesan(""); };
+  $("fStatus").onchange = muat; $("fDeck").onchange = muat; $("btnTambah").onclick = tambah;
+})();
+</script>
+</body>
+</html>
