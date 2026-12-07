@@ -135,11 +135,6 @@ test/api.test.js     pengujian otomatis
 docs/                panduan Git dan skenario demo
 ```
 
-## Git dan GitHub
-
-Lihat [`docs/PANDUAN_GIT.md`](docs/PANDUAN_GIT.md) untuk alur branch per fitur, commit per anggota, dan tag rilis.
-Skenario demo 15 menit ada di [`docs/SKENARIO_DEMO.md`](docs/SKENARIO_DEMO.md).
-
 ## Pemecahan masalah
 
 | Gejala | Penyebab / solusi |
