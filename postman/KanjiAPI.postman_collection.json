@@ -1,0 +1,855 @@
+{
+  "info": {
+    "_postman_id": "04320660-3ded-50b3-85e0-740c1f3d6dfb",
+    "name": "KanjiAPI v2 - Kelompok 9",
+    "description": "Pilih environment 'KanjiAPI Lokal', pastikan server berjalan, lalu jalankan lewat Collection Runner. Request dijalankan berurutan; token disimpan otomatis dari login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Tanpa API key -> 401 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401 saat API key tidak dikirim\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "pm.test(\"Body berisi pesan error\", function () {",
+              "    pm.expect(pm.response.json().error).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        }
+      }
+    },
+    {
+      "name": "02 Login admin -> token tersimpan otomatis",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login admin berhasil (200)\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test(\"Respons memuat token, masa berlaku, dan role admin\", function () {",
+              "    pm.expect(json.token).to.be.a(\"string\");",
+              "    pm.expect(json.expires_in).to.be.above(0);",
+              "    pm.expect(json.role).to.eql(\"admin\");",
+              "});",
+              "// Token disimpan otomatis untuk request berikutnya.",
+              "pm.environment.set(\"token_admin\", json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/auth/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 Login password salah -> 401 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401 untuk password salah\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "pm.test(\"Tidak ada token pada respons gagal\", function () {",
+              "    pm.expect(pm.response.json()).to.not.have.property(\"token\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/auth/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"password-salah\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 Login pelajar (role member) -> token tersimpan",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login pelajar berhasil (200) dengan role member\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().role).to.eql(\"member\");",
+              "});",
+              "pm.environment.set(\"token_member\", pm.response.json().token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/auth/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{member_username}}\",\n  \"password\": \"{{member_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 GET /v2/kanji tanpa token -> 401 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 401 saat token tidak dikirim\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        }
+      }
+    },
+    {
+      "name": "06 GET /v2/kanji (admin) -> 200 dengan arti Indonesia",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test(\"Amplop data/meta dan sumber data dicantumkan\", function () {",
+              "    pm.expect(json.data).to.be.an(\"array\");",
+              "    pm.expect(json.meta.sumber).to.include(\"kanjiapi.dev\");",
+              "    pm.expect(json.meta.sumber).to.include(\"MyMemory\");",
+              "});",
+              "pm.test(\"Setiap kartu punya arti Inggris dan Indonesia serta relasi deck\", function () {",
+              "    json.data.forEach(function (k) {",
+              "        pm.expect(k.arti.en).to.be.an(\"array\");",
+              "        pm.expect(k.arti.id).to.be.an(\"array\");",
+              "        pm.expect(k).to.have.property(\"deck_id\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        }
+      }
+    },
+    {
+      "name": "07 POST /v2/kanji oleh pelajar -> 403 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 403 untuk role member\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_member}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kanji\": \"山\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "08 POST /v2/kanji oleh admin -> 201 (kanjiapi.dev + MyMemory)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bersihkan sisa data run sebelumnya (jika berhenti di tengah) agar run bisa diulang.",
+              "const base = pm.environment.get(\"base_url\");",
+              "const hdr = { \"X-API-Key\": pm.environment.get(\"api_key\"), \"Authorization\": \"Bearer \" + pm.environment.get(\"token_admin\") };",
+              "pm.sendRequest({ url: base + \"/v2/kanji\", method: \"GET\", header: hdr }, function (err, res) {",
+              "    if (err || res.code !== 200) { return; }",
+              "    const sisa = res.json().data.find(function (k) { return k.kanji === \"山\"; });",
+              "    if (sisa) {",
+              "        pm.sendRequest({ url: base + \"/v2/kanji/\" + sisa.id, method: \"DELETE\", header: hdr }, function () {});",
+              "    }",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 201 Created\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const kartu = pm.response.json().data;",
+              "pm.test(\"Data kanjiapi.dev dan terjemahan MyMemory tampil pada respons\", function () {",
+              "    pm.expect(kartu.arti.en).to.include(\"mountain\");",
+              "    pm.expect(kartu.arti.id).to.be.an(\"array\");",
+              "    pm.expect(kartu.deck_id).to.eql(1);",
+              "});",
+              "pm.environment.set(\"kanji_id\", kartu.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kanji\": \"山\",\n  \"deck_id\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "09 POST kanji duplikat -> 409 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 409 untuk kanji yang sudah tersimpan\", function () {",
+              "    pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kanji\": \"山\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "10 PUT status oleh pelajar -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Member boleh mengubah status hafalan\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().data.status).to.eql(\"sedang_dipelajari\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_member}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji/{{kanji_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji",
+            "{{kanji_id}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"sedang_dipelajari\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "11 GET /v1/kanji/{id} -> bentuk lama + header Sunset",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Header Deprecation dan Sunset ada pada /v1\", function () {",
+              "    pm.expect(pm.response.headers.has(\"Deprecation\")).to.be.true;",
+              "    pm.expect(pm.response.headers.get(\"Sunset\")).to.include(\"GMT\");",
+              "});",
+              "pm.test(\"Bentuk data lama: meanings berupa array, tanpa objek arti\", function () {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.meanings).to.be.an(\"array\");",
+              "    pm.expect(json).to.not.have.property(\"arti\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/kanji/{{kanji_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "kanji",
+            "{{kanji_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "12 POST /v1/kanji -> 405 (v1 hanya GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 405 dan header Allow: GET\", function () {",
+              "    pm.response.to.have.status(405);",
+              "    pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v1/kanji",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v1",
+            "kanji"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kanji\": \"山\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "13 GraphQL query dengan related data -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Deck membawa daftar kanji (relasi antar-resource)\", function () {",
+              "    const decks = pm.response.json().data.semuaDeck;",
+              "    pm.expect(decks).to.be.an(\"array\");",
+              "    decks.forEach(function (d) { pm.expect(d.kanji).to.be.an(\"array\"); });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_member}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "graphql"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"query\": \"query { semuaDeck { nama jumlah_kanji kanji { kanji arti { id } } } }\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "14 GraphQL mutation oleh pelajar -> 403 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Mutation oleh member ditolak dengan HTTP 403\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_member}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/graphql",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "graphql"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"query\": \"mutation { tambahKanji(kanji: \\\"\\u5ddd\\\") { id } }\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "15 DELETE oleh pelajar -> 403 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 403 untuk member\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_member}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji/{{kanji_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji",
+            "{{kanji_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "16 DELETE oleh admin -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Admin dapat menghapus kartu\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().meta.pesan).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji/{{kanji_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji",
+            "{{kanji_id}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "17 GET kartu yang sudah dihapus -> 404 (negatif)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status 404 setelah dihapus\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token_admin}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/v2/kanji/{{kanji_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "v2",
+            "kanji",
+            "{{kanji_id}}"
+          ]
+        }
+      }
+    }
+  ]
+}
