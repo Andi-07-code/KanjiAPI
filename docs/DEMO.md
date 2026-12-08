@@ -1,1 +1,0 @@
-Panduan demo KanjiAPI
