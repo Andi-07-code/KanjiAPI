@@ -132,7 +132,6 @@ public/index.html    aplikasi web
 data/                kanji.json, decks.json (users.json dibuat otomatis)
 postman/             collection dan environment
 test/api.test.js     pengujian otomatis
-docs/                panduan Git dan skenario demo
 ```
 
 ## Pemecahan masalah
